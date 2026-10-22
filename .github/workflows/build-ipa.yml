@@ -60,7 +60,7 @@ jobs:
                 -target "$target" \
                 -configuration Release \
                 -sdk iphoneos \
-                -derivedDataPath build \
+                -configurationBuildDir "$PWD/build/Build/Products/Release-iphoneos" \
                 CODE_SIGNING_ALLOWED=NO \
                 COMPILER_INDEX_STORE_ENABLE=NO \
                 build || exit 1

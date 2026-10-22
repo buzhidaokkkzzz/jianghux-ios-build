@@ -40,7 +40,9 @@ final class SlotSession: NSObject, WKNavigationDelegate, WKUIDelegate {
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.backgroundColor = Theme.loadBackground
         webView.scrollView.backgroundColor = Theme.loadBackground
-        webView.underPageBackgroundColor = Theme.loadBackground
+        if #available(iOS 15.0, *) {
+            webView.underPageBackgroundColor = Theme.loadBackground
+        }
         webView.allowsLinkPreview = false
         self.webView = webView
         super.init()
