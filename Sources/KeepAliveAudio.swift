@@ -47,8 +47,8 @@ final class KeepAliveAudio {
         let data = NSMutableData()
 
         func str(_ s: String) { data.append(s.data(using: .ascii)!) }
-        func le16(_ v: UInt16) { var x = v.littleEndian; data.append(&x, length: 2) }
-        func le32(_ v: UInt32) { var x = v.littleEndian; data.append(&x, length: 4) }
+        func le16(_ v: UInt16) { var x = v.littleEndian; data.append(Data(bytes: &x, count: 2)) }
+        func le32(_ v: UInt32) { var x = v.littleEndian; data.append(Data(bytes: &x, count: 4)) }
 
         str("RIFF"); le32(UInt32(36 + dataSize)); str("WAVE")
         str("fmt "); le32(16); le16(1); le16(1)

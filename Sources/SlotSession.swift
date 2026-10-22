@@ -1,3 +1,4 @@
+import Foundation
 import WebKit
 
 /// 单个号位：独立 WKWebView + 独立数据存储（Cookie/登录互不影响）

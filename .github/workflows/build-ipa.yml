@@ -2,8 +2,6 @@ name: Build Unsigned IPAs
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main, master]
 
 jobs:
   build:
@@ -11,23 +9,62 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Install XcodeGen (pinned 2.38.0 for project format compatibility)
+        run: |
+          set -euo pipefail
+          try_version() {
+            curl -sSL -o /tmp/xcodegen.zip \
+              "https://github.com/yonaskolb/XcodeGen/releases/download/$1/xcodegen.zip" || return 1
+            rm -rf /tmp/xcodegen-dist
+            unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen-dist || return 1
+            BIN=$(find /tmp/xcodegen-dist -type f -name xcodegen | head -1)
+            [ -n "$BIN" ] || return 1
+            chmod +x "$BIN"
+            echo "XCODEGEN_BIN=$BIN" >> "$GITHUB_ENV"
+            echo "Using XcodeGen $1 -> $BIN"
+          }
+          try_version 2.38.0 || try_version 2.42.0 || { brew install xcodegen; echo "XCODEGEN_BIN=xcodegen" >> "$GITHUB_ENV"; }
 
       - name: Generate Xcode project
-        run: xcodegen generate
+        run: |
+          set -euo pipefail
+          "$XCODEGEN_BIN" --version
+          "$XCODEGEN_BIN" generate
+          ls -la JianghuX.xcodeproj/
+
+      - name: Diagnose project
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          echo "active Xcode: $(xcode-select -p)"
+          grep -m1 objectVersion JianghuX.xcodeproj/project.pbxproj
+          grep -m1 compatibilityVersion JianghuX.xcodeproj/project.pbxproj
+          plutil -lint JianghuX.xcodeproj/project.pbxproj
+          xcodebuild -list -project JianghuX.xcodeproj
 
       - name: Build all apps (unsigned)
         run: |
-          set -euo pipefail
+          set -uo pipefail
           for target in Jianghu2 Jianghu3 Jianghu4 Jianghu5 Jianghu6; do
-            xcodebuild -project JianghuX.xcodeproj \
-              -scheme "$target" \
-              -destination 'generic/platform=iOS' \
-              -configuration Release \
-              -derivedDataPath build \
-              CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
-              build
+            echo "=== Building $target ==="
+            if ! xcodebuild -project JianghuX.xcodeproj \
+                 -scheme "$target" \
+                 -destination 'generic/platform=iOS' \
+                 -configuration Release \
+                 -derivedDataPath build \
+                 CODE_SIGNING_ALLOWED=NO \
+                 COMPILER_INDEX_STORE_ENABLE=NO \
+                 build; then
+              echo "--- scheme build failed, retrying with -target ---"
+              xcodebuild -project JianghuX.xcodeproj \
+                -target "$target" \
+                -configuration Release \
+                -sdk iphoneos \
+                -derivedDataPath build \
+                CODE_SIGNING_ALLOWED=NO \
+                COMPILER_INDEX_STORE_ENABLE=NO \
+                build || exit 1
+            fi
           done
 
       - name: Package IPAs
