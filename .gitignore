@@ -1,0 +1,5 @@
+.DS_Store
+build/
+DerivedData/
+JianghuX.xcodeproj/
+Resources/Info-Jianghu*.plist

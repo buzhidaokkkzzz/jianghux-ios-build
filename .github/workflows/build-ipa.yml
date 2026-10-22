@@ -1,0 +1,54 @@
+name: Build Unsigned IPAs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build all apps (unsigned)
+        run: |
+          set -euo pipefail
+          for target in Jianghu2 Jianghu3 Jianghu4 Jianghu5 Jianghu6; do
+            xcodebuild -project JianghuX.xcodeproj \
+              -scheme "$target" \
+              -destination 'generic/platform=iOS' \
+              -configuration Release \
+              -derivedDataPath build \
+              CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+              build
+          done
+
+      - name: Package IPAs
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          for target in Jianghu2 Jianghu3 Jianghu4 Jianghu5 Jianghu6; do
+            APP=$(find "build/Build/Products/Release-iphoneos" -maxdepth 1 -name "${target}.app" -type d | head -1)
+            if [ -z "$APP" ]; then
+              echo "!! ${target}.app not found in build products"
+              find build/Build/Products -name "*.app" -type d || true
+              exit 1
+            fi
+            mkdir -p Payload
+            cp -R "$APP" Payload/
+            zip -qr "artifacts/${target}-unsigned.ipa" Payload
+            rm -rf Payload
+          done
+          ls -la artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JianghuX-unsigned-ipas
+          path: artifacts/*.ipa
