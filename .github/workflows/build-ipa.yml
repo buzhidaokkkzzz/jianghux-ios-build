@@ -45,7 +45,7 @@ jobs:
       - name: Build all apps (unsigned)
         run: |
           set -uo pipefail
-          for target in Jianghu2 Jianghu3 Jianghu4 Jianghu5 Jianghu6; do
+          for target in Jianghu1 Jianghu2 Jianghu3 Jianghu4 Jianghu5 Jianghu6; do
             echo "=== Building $target ==="
             if ! xcodebuild -project JianghuX.xcodeproj \
                  -scheme "$target" \
@@ -71,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          for target in Jianghu2 Jianghu3 Jianghu4 Jianghu5 Jianghu6; do
+          for target in Jianghu1 Jianghu2 Jianghu3 Jianghu4 Jianghu5 Jianghu6; do
             APP=$(find "build/Build/Products/Release-iphoneos" -maxdepth 1 -name "${target}.app" -type d | head -1)
             if [ -z "$APP" ]; then
               echo "!! ${target}.app not found in build products"

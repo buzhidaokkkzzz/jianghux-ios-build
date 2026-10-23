@@ -24,7 +24,7 @@ enum SlotConfig {
 
     /// 号位数量的中文（副标题文案，如"双开运行"）
     static var countWord: String {
-        ["", "", "双", "三", "四", "五", "六"][min(max(slotCount, 2), 6)]
+        ["", "单", "双", "三", "四", "五", "六"][min(max(slotCount, 1), 6)]
     }
 
     private static func index(_ slot: Int) -> Int {
